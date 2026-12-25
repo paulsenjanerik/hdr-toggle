@@ -1,0 +1,2 @@
+This file makes HDR Toggle portable: as long as it is in the same folder as HDRToggle.exe, the
+settings are saved here as settings.ini instead of in your user profile.

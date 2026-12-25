@@ -1,0 +1,72 @@
+<!-- Per-user installer: no administrator rights needed. Built by scripts/build.ps1. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <!-- Never change the UpgradeCode: it is how a new version finds and replaces the old one. -->
+  <Package Name="HDR Toggle"
+           Manufacturer="HDR Toggle contributors"
+           Version="$(Version)"
+           UpgradeCode="9C1C2A57-3E0B-4F5B-9B07-6A1E1D0D7C42"
+           Scope="perUser"
+           Compressed="yes">
+    <SummaryInformation Description="HDR Toggle $(Version)" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of HDR Toggle is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="res\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/paulsenjanerik/hdr-toggle" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="HDR Toggle" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main">
+      <!-- Per-user components need a registry value as their key path. -->
+      <Component Id="App" Directory="INSTALLFOLDER" Guid="5F0C6D0B-52B4-4B8E-8B0E-2C6B8C0E7A11">
+        <File Id="HDRToggleExe" Source="$(BinDir)\HDRToggle.exe" />
+        <File Id="LicenseTxt" Name="LICENSE.txt" Source="LICENSE" />
+        <Shortcut Id="StartMenuShortcut"
+                  Directory="ProgramMenuFolder"
+                  Name="HDR Toggle"
+                  Description="Turn HDR on and off from the notification area"
+                  Target="[INSTALLFOLDER]HDRToggle.exe"
+                  Icon="AppIcon"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveUserProgramsFolder" Directory="UserProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\HDR Toggle" Name="Installed" Type="integer"
+                       Value="1" KeyPath="yes" />
+      </Component>
+    </Feature>
+
+    <!-- The exe cannot be replaced or deleted while it runs. The copy inside the package is used, so
+         this also works when upgrading from an older version. -->
+    <Binary Id="AppBinary" SourceFile="$(BinDir)\HDRToggle.exe" />
+    <CustomAction Id="CloseApp" BinaryRef="AppBinary" ExeCommand="--exit" Execute="immediate"
+                  Return="ignore" />
+    <!-- Removes the "Start with Windows" entry. An upgrade keeps it. -->
+    <CustomAction Id="CleanUp" FileRef="HDRToggleExe" ExeCommand="--uninstall" Execute="immediate"
+                  Return="ignore" />
+    <CustomAction Id="LaunchApp" FileRef="HDRToggleExe" ExeCommand="" Execute="immediate"
+                  Return="asyncNoWait" />
+    <InstallExecuteSequence>
+      <Custom Action="CloseApp" Before="InstallValidate" />
+      <Custom Action="CleanUp" Before="CloseApp"
+              Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+
+    <WixVariable Id="WixUILicenseRtf" Value="installer\License.rtf" />
+    <WixVariable Id="WixUIDialogBmp" Value="installer\dialog.jpg" />
+    <WixVariable Id="WixUIBannerBmp" Value="installer\banner.jpg" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Start HDR Toggle now" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <ui:WixUI Id="WixUI_Minimal" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+  </Package>
+</Wix>
