@@ -18,6 +18,8 @@ readable.
 
 Open them from the menu, or by starting HDR Toggle again while it is running.
 
+![The settings window](images/settings.png)
+
 ### Displays
 
 - **All displays that support HDR** also covers displays you connect later.
